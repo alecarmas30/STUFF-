@@ -1,0 +1,110 @@
+```{R}
+library(ompr)
+library(ompr.roi)
+library(ROI.plugin.glpk)
+library(readr)
+library(dplyr)
+```
+
+```{r}
+QD <- read_csv ("C:\\Users\\itset\\Downloads\\Question2dataaa - Question2data.csv")
+```
+```{r} 
+PI <- read_csv ("C:\\Users\\itset\\Downloads\\pitcherss - pitchers.csv")
+```
+```{r}
+PitcherPlus <- data.frame
+```
+```{r} 
+combined_data <- pI %>%
+  left_join(QD, by = "Player") 
+```
+```{r}
+combined_data <- combined_data %>%
+  rename(
+    K9 = `K/9`,
+    BB9 = `BB/9`
+  )
+```
+```{r}
+
+pI <- PI %>%
+  mutate(
+    z_velo  = scale(Avg_MPH),
+    z_spin  = scale(Avg_Spin),
+    z_ivb   = scale(Avg_IVB),
+    z_horz  = scale(AVG_HorzBreak)
+  ) %>%
+  mutate(
+    raw_stuff = 
+      (0.40 * z_velo) +
+      (0.25 * z_spin) +
+      (0.20 * z_ivb) +
+      (0.15 * z_horz)
+  ) %>%
+  mutate(
+    StuffPlus = 100 + (10 * scale(raw_stuff))
+  )
+```
+```{r}
+summary(pI$StuffPlus)
+```
+
+```{r}
+player_stuff <- pI %>%
+  group_by(Player) %>%
+  summarise(
+    AvgStuffPlus = mean(StuffPlus, na.rm = TRUE)
+  ) %>%
+  arrange(desc(AvgStuffPlus))
+```
+```{r}
+pI %>%
+  arrange(desc(StuffPlus)) %>%
+  select(Player, StuffPlus)
+```
+```{r}
+combined_data <- combined_data %>%
+  mutate(
+    z_K9  = as.numeric(scale(K9)),
+    z_BB9 = as.numeric(scale(BB9)) * -1,
+    z_ERA = as.numeric(scale(ERA)) * -1
+  ) %>%
+  mutate(
+    PitcherPlus_raw =
+      0.50*as.numeric(scale(StuffPlus)) +
+      0.25*z_K9 +
+      0.15*z_BB9 +
+      0.10*z_ERA
+  ) %>%
+  mutate(
+    PitcherPlus = 100 + 10*as.numeric(scale(PitcherPlus_raw))
+  )
+```
+```{r} 
+combined_data %>%
+  arrange(desc(PitcherPlus)) %>%
+  select(Player, StuffPlus, K9, BB9, ERA, PitcherPlus)
+```
+```{r}
+PitcherPlus
+```
+```{r}
+player_results <- combined_data %>%
+  group_by(Player) %>%
+  summarise(
+    StuffPlus   = mean(StuffPlus, na.rm = TRUE),
+    K9          = mean(K9, na.rm = TRUE),
+    BB9         = mean(BB9, na.rm = TRUE),
+    ERA         = mean(ERA, na.rm = TRUE),
+    PitcherPlus = mean(PitcherPlus, na.rm = TRUE)
+  ) %>%
+  arrange(desc(PitcherPlus))
+```
+```{r}
+player_results %>%
+  arrange(desc(StuffPlus))
+```
+```{r}
+sum(is.na(combined_data$K9))
+```
